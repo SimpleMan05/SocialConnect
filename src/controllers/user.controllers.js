@@ -4,6 +4,25 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import {User} from "../models/user.models.js" 
 import { uploadOnCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js";
 
+const generateAccessandRefreshToken = async (userId) => {
+    try{    
+        const user = await User.findById(userId);
+
+        if(!user){
+            return new ApiError(400, "user with given userId doesn't exists");
+        }
+
+        const accessToken = user.generateAccessToken()
+        const refreshToken = user.generateRefreshToken()
+        
+        user.refreshToken = refreshToken
+        await user.save({validateBeforeSave:false})
+        return {accessToken,refreshToken}
+    }catch(error){
+        throw new ApiError(500, ",Something went wrong while generating access & refresh token")
+    }
+}
+
 const registerUser = asyncHandler(async (req,res) => {
 
     if (!req.body || Object.keys(req.body).length === 0) {
@@ -94,7 +113,7 @@ const registerUser = asyncHandler(async (req,res) => {
         }
 
         if(coverImage){
-            await deleteFromCloudinary(avatar.public_id);
+            await deleteFromCloudinary(coverImage.public_id);
             console.log('cover image deleted');
         }
 
@@ -103,6 +122,50 @@ const registerUser = asyncHandler(async (req,res) => {
 
 });
 
+const loginUser = asyncHandler( async (req,res) => {
+    //get data from body
+    const {email, username, password} = req.body
+
+    //validation
+    if(!username) throw new ApiError(400, "username is Required");
+    if(!email) throw new ApiError(400, "email is required")
+    
+    //check if user exists
+    const user = await User.findOne({
+        $or: [{username},{email}]
+    })
+
+    if(!user){
+        throw new ApiError(404, "User not Found");
+    }
+
+    //validate password
+    const isPasswordValid = await user.isPasswordCorrect(password)
+
+    if(!isPasswordValid)throw new ApiError(401,"invalid password");
+
+    const {accessToken,refreshToken} = await generateAccessandRefreshToken(user._id)
+
+    const loggedInUser = await User.findById(user._id).select(
+        "-password -refreshToken"
+    );
+
+    if(!loggedInUser) throw new ApiError(404, "User not found after login");
+
+    //sending cookie 
+    const options = {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+    }
+
+    return res
+            .status(200)
+            .cookie("accessToken", accessToken, options)
+            .cookie("refreshToken", refreshToken, options)
+            .json(new ApiResponse(200, {user:loggedInUser,accessToken,refreshToken}, "User Logged in Successfully"))
+});
+
 export {
-    registerUser
+    registerUser, 
+    loginUser
 };
