@@ -241,7 +241,7 @@ const logoutUser = asyncHandler(async (req,res) => {
 const changeCurrentPassword = asyncHandler(async (req,res) => {
     const {oldPassword, newPassword} = req.body
 
-    await User.findById(req.user?._id)
+    const user = await User.findById(req.user?._id)
 
     const isPasswordValid = await user.isPasswordCorrect(oldPassword)
 
@@ -305,11 +305,11 @@ const updateUserAvatar = asyncHandler(async (req,res) => {
         throw new ApiError(500, "Something went wrong while uploading avatar")
     }
 
-    await User.findByIdAndUpdate(
+    const user = await User.findByIdAndUpdate(
         req.user?._id,
         {
             $set:{
-                avatar: avaterNew.url
+                avatar: avatarNew.url
             }
         },
         {new : true}
@@ -334,7 +334,7 @@ const updateUserCoverImage = asyncHandler(async (req,res) => {
         throw new ApiError(500, "Something went wrong while uploading cover Image")
     }
 
-    await User.findByIdAndUpdate(
+    const user = await User.findByIdAndUpdate(
         req.user?._id,
         {
             $set:{
