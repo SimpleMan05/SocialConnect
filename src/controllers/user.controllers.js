@@ -3,7 +3,7 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import {User} from "../models/user.models.js" 
 import { uploadOnCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js";
-import {jwt} from "jsonwebtoken"
+import jwt from "jsonwebtoken"
 
 const generateAccessandRefreshToken = async (userId) => {
     try{    
