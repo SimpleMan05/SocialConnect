@@ -23,7 +23,7 @@ const generateAccessandRefreshToken = async (userId) => {
     }catch(error){
         throw new ApiError(500, ",Something went wrong while generating access & refresh token")
     }
-}
+};
 
 const registerUser = asyncHandler(async (req,res) => {
 
