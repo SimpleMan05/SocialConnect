@@ -4,6 +4,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import {User} from "../models/user.models.js" 
 import { uploadOnCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js";
 import jwt from "jsonwebtoken"
+import mongoose from "mongoose";
 
 const generateAccessandRefreshToken = async (userId) => {
     try{    
@@ -349,6 +350,129 @@ const updateUserCoverImage = asyncHandler(async (req,res) => {
             .json(new ApiResponse(200,user,"cover Image updated successfully"))   
 });
 
+const getUserChannelProfile = asyncHandler(async (req,res)=>{
+    const {username} = req.params
+
+    if(!username?.trim()){
+        throw new ApiError(400,"username is required")
+    }
+
+    //mongoDB aggregation pipelines
+    const channel = await User.aggregate(
+        [
+            {
+                $match:{
+                    username: username?.toLowerCase()
+                }
+            },
+            {
+                $lookup:{
+                    from: "subscriptions",
+                    localField: "_id",
+                    foreignField: "channel",
+                    as: "subscribers"
+                }
+            },
+            {
+                $lookup:{
+                    from: "subscriptions",
+                    localField: "_id",
+                    foreignField: 'subscribers',
+                    as: "subscribedTo"
+                }
+            },
+            {
+                $addFields: {
+                    subscribersCount: {
+                        $size: "$subscribers"
+                    },
+                    channelsSubscribedTocount:{
+                        $size: "$subscribedTo"
+                    },
+                    isSubscribed:{
+                        $cond:{
+                            if: {$in: [req.user?._id, "$subscribers.subscriber"]},
+                        }
+                    } 
+                }
+            },
+            {
+                //project only the necessary data
+                $project:{
+                    fullname:1,
+                    username:1,
+                    avatar:1,
+                    subscribersCount:1,
+                    channelsSubscribedTocount:1,
+                    coverImage:1,
+                    email:1
+                }
+            }
+        ]
+    )
+
+    if(!channel?.length){
+        throw new ApiError(404,"Channel not found")
+    }
+
+    return res
+    .status(200)
+    .json(
+        new ApiResponse(200, channel[0], "channel profile fetched successfully")
+    )
+});
+
+const getWatchHistory = asyncHandler(async (req,res) => {
+    const user = await User.aggregate([
+        {
+            $match:{
+                _id: new mongoose.Types.ObjectId(req.user?._id)
+            }
+        },
+        {
+            $lookup:{
+                from: "videos",
+                localField: "watchHistory",
+                foreignField: "_id",
+                as: "watchHistory",
+                pipeline:[
+                    {
+                        $lookup:{
+                            from:"users",
+                            localField: "owner",
+                            foreignField: "_id",
+                            as: "owner",
+                            pipeline:[
+                                {
+                                    $project:{
+                                        fullname: 1,
+                                        username: 1,
+                                        avatar: 1
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        $addFields:{
+                            owner:{
+                                $first: "$owner"
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        {
+
+        }
+    ]);
+
+    return res
+            .status(200)
+            .json(new ApiResponse(200, user[0]?.watchHistory, "watch history fetched successfully"))
+});
+
 export {
     registerUser, 
     loginUser,
@@ -358,5 +482,7 @@ export {
     getCurrentUser,
     updateAccountDetails,
     updateUserAvatar,
-    updateUserCoverImage
+    updateUserCoverImage,
+    getUserChannelProfile,
+    getWatchHistory
 };
