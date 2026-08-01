@@ -404,6 +404,7 @@ const getUserChannelProfile = asyncHandler(async (req,res)=>{
                     avatar:1,
                     subscribersCount:1,
                     channelsSubscribedTocount:1,
+                    isSubscribed:1,
                     coverImage:1,
                     email:1
                 }
