@@ -18,8 +18,17 @@ const videoSchema = new Schema({
         type:String,
         required: true
     },
+     category:{
+        type: String,
+        enum: ["standup", "one-liner","storytelling", "improv", "sketch", "parody", "satire", "musical", "prop comedy", "physical comedy", "mimicry"],
+        required: false
+    },
     views:{
         type:Number,
+        default: 0
+    },
+    likesCount:{
+        type: Number,
         default: 0
     },
     duration:{
