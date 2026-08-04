@@ -30,11 +30,27 @@ const uploadOnCloudinary = async (localFilePath)=>{
     }
 }
 
+//helper function to extract publicId from cloudinary url
+const getPublicIdFromUrl = (url) => {
+    if (!url) 
+        return null;
+
+    const afterUpload = url.split("/upload/")[1];
+
+    if (!afterUpload) 
+        return null;
+
+    const withoutVersion = afterUpload.replace(/^v\d+\//, "");
+
+    return withoutVersion.substring(0, withoutVersion.lastIndexOf("."));
+}
+
 //delete from cloudinary
-const deleteFromCloudinary = async (publicId) => {
+const deleteFromCloudinary = async (publicId,resourceType = "image") => {
     try{
-        const result = await cloudinary.uploader.destory(publicId);
+        const result = await cloudinary.uploader.destroy(publicId, {resource_type: resourceType});
         console.log('deleted from Cloudinary with PublicID: ', publicId);
+        return result;
 
     }catch(error){
         console.log('Error deleting from Cloudinary', error)
@@ -42,4 +58,4 @@ const deleteFromCloudinary = async (publicId) => {
     }
 }
 
-export {uploadOnCloudinary,deleteFromCloudinary};
+export {uploadOnCloudinary,deleteFromCloudinary, getPublicIdFromUrl};

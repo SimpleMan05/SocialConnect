@@ -3,17 +3,17 @@ import {
     getSubscribedChannels,
     getUserChannelSubscribers,
     toggleSubscription,
-} from "../controllers/subscription.controller.js"
-import {verifyJWT} from "../middlewares/auth.middleware.js"
+} from "../controllers/subscription.controllers.js"
+import {verifyJWT} from "../middlewares/auth.middlewares.js"
 
 const router = Router();
-router.use(verifyJWT); // Apply verifyJWT middleware to all routes in this file
+// router.use(verifyJWT); // Apply verifyJWT middleware to all routes in this file
 
-router
-    .route("/c/:channelId")
-    .get(getSubscribedChannels)
-    .post(toggleSubscription);
+// public - anyone can see a channel's subscriber count / who it's following
+router.route("/c/:channelId").get(getUserChannelSubscribers);
+router.route("/u/:subscriberId").get(getSubscribedChannels);
 
-router.route("/u/:subscriberId").get(getUserChannelSubscribers);
+// protected - only a signed-in user can subscribe/unsubscribe
+router.route("/c/:channelId").post(verifyJWT, toggleSubscription);
 
 export default router

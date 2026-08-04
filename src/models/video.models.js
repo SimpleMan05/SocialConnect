@@ -18,8 +18,17 @@ const videoSchema = new Schema({
         type:String,
         required: true
     },
+     category:{
+        type: String,
+        enum: ["standup", "one-liner","storytelling", "improv", "sketch", "parody", "satire", "musical", "prop comedy", "physical comedy", "mimicry"],
+        required: false
+    },
     views:{
         type:Number,
+        default: 0
+    },
+    likesCount:{
+        type: Number,
         default: 0
     },
     duration:{
@@ -41,4 +50,4 @@ const videoSchema = new Schema({
 
 videoSchema.plugin(mongooseAggregatePaginate);
 
-export const video = mongoose.model("Video", videoSchema);
+export const Video = mongoose.model("Video", videoSchema);
