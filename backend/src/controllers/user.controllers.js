@@ -399,6 +399,7 @@ const getUserChannelProfile = asyncHandler(async (req,res)=>{
             {
                 //project only the necessary data
                 $project:{
+                    _id:1,
                     fullname:1,
                     username:1,
                     avatar:1,
