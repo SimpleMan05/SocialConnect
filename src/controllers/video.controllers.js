@@ -4,7 +4,7 @@ import {User} from "../models/user.models.js"
 import {ApiError} from "../utils/ApiError.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {asyncHandler} from "../utils/asyncHandler.js"
-import {uploadOnCloudinary} from "../utils/cloudinary.js"
+import {uploadOnCloudinary, deleteFromCloudinary, getPublicIdFromUrl} from "../utils/cloudinary.js"
 
 
 const getAllVideos = asyncHandler(async (req, res) => {
@@ -73,7 +73,7 @@ const getAllVideos = asyncHandler(async (req, res) => {
             page: Number(page),
             totalPages: Math.ceil(totalVideos / Number(limit))
         }, "Videos fetched successfully"))
-})
+});
 
 const publishAVideo = asyncHandler(async (req, res) => {
     const { title, description} = req.body
@@ -115,7 +115,7 @@ const publishAVideo = asyncHandler(async (req, res) => {
     return res
         .status(201)
         .json(new ApiResponse(201, video, "Video published successfully"))
-})
+});
 
 const getVideoById = asyncHandler(async (req, res) => {
     const { videoId } = req.params
@@ -140,7 +140,7 @@ const getVideoById = asyncHandler(async (req, res) => {
     return res
         .status(200)
         .json(new ApiResponse(200, video, "Video fetched successfully"))
-})
+});
 
 const deleteVideo = asyncHandler(async (req, res) => {
     const { videoId } = req.params
@@ -159,13 +159,22 @@ const deleteVideo = asyncHandler(async (req, res) => {
         throw new ApiError(403, "You are not allowed to delete this video")
     }
 
+    const videoPublicId = getPublicIdFromUrl(video.videoFile)
+    const thumbnailPublicId = getPublicIdFromUrl(video.thumbnail)
+
+    if (videoPublicId) {
+        await deleteFromCloudinary(videoPublicId, "video")
+    }
+    if (thumbnailPublicId) {
+        await deleteFromCloudinary(thumbnailPublicId, "image")
+    }
+
     await Video.findByIdAndDelete(videoId)
 
     return res
         .status(200)
         .json(new ApiResponse(200, {}, "Video deleted successfully"))
-
-})
+});
 
 const updateVideo = asyncHandler(async (req, res) => {
     const { videoId } = req.params
@@ -211,7 +220,7 @@ const updateVideo = asyncHandler(async (req, res) => {
     return res
         .status(200)
         .json(new ApiResponse(200, updatedVideo, "Video updated successfully"))
-})
+});
 
 const togglePublishStatus = asyncHandler(async (req, res) => {
     const { videoId } = req.params
